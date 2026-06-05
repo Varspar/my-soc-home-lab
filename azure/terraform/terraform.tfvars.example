@@ -1,0 +1,12 @@
+project_name          = "clifton-soc"
+location              = "northeurope"
+admin_username        = "cliftonadmin"
+admin_password        = "Replace-With-A-Strong-Lab-Password-123!"
+source_public_ip_cidr = "203.0.113.10/32"
+
+tags = {
+  owner       = "Clifton Vaz"
+  project     = "Azure SOC Home Lab"
+  environment = "training"
+  portfolio   = "true"
+}

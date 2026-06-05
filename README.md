@@ -1,14 +1,23 @@
-# Windows SOC Home Lab - Splunk SIEM Threat Detection
+# Clifton Vaz SOC Home Lab Portfolio
 
 Portfolio SOC lab by Clifton Vaz, Microsoft Cybersecurity graduate.
 
-This project demonstrates a Windows-hosted security operations lab using Splunk Enterprise, Ubuntu Server, Kali Linux, and realistic attacker tradecraft. The goal is to show end-to-end SOC analyst capability: lab design, log onboarding, adversary simulation, SPL detection engineering, investigation notes, MITRE ATT&CK mapping, and incident reporting.
+This repository demonstrates a staged SOC analyst lab journey: first with a Windows-hosted Splunk environment, then with a DetectionLab-inspired Azure build using Microsoft Sentinel. The goal is to show practical capability across lab design, secure cloud deployment, log onboarding, adversary simulation, SPL and KQL detection engineering, incident investigation, MITRE ATT&CK mapping, and portfolio-quality reporting.
 
 ## Executive Summary
 
-I rebuilt this lab around a Windows analyst workstation to match a Microsoft-focused cybersecurity environment while keeping the original detection stack intact. Splunk runs on the Windows host, Ubuntu acts as the monitored victim endpoint, and Kali Linux generates controlled attack traffic. Logs are shipped from Ubuntu to Splunk Universal Forwarder and investigated through SPL.
+I rebuilt the original lab around a Windows analyst workstation to match a Microsoft-focused cybersecurity environment while keeping the core detection workflow intact. The local lab uses Splunk Enterprise on Windows, Ubuntu as a monitored victim endpoint, and Kali Linux for controlled attack traffic.
 
-## Architecture
+I then extended the same analyst workflow into Azure. The Azure version uses Terraform, Microsoft Sentinel, Log Analytics, Azure Monitor Agent, a Windows Server endpoint, and an Ubuntu telemetry source. This creates a more cloud-relevant SOC lab that reflects Microsoft security operations tooling while staying small enough to deploy, document, and destroy safely.
+
+## Lab Tracks
+
+| Track | Platform | SIEM | Purpose |
+|-------|----------|------|---------|
+| Local SOC lab | Windows, Ubuntu, Kali | Splunk Enterprise | Learn core ingestion, SPL detection, and incident reporting |
+| Azure SOC lab | Azure VMs and Sentinel | Microsoft Sentinel | Demonstrate cloud SOC, KQL, Azure telemetry, and secure deployment |
+
+## Local Splunk Architecture
 
 ```mermaid
 flowchart LR
@@ -23,53 +32,62 @@ flowchart LR
 | Ubuntu Server 22.04 | Victim endpoint | 192.168.56.21 | SSH, Apache, Linux auth and system logs |
 | Kali Linux | Attacker machine | 192.168.56.14 | Hydra brute force, Nmap reconnaissance, simulated intrusion |
 
-## Technology Stack
+## Azure Sentinel Architecture
 
-- Splunk Enterprise on Windows
-- Splunk Universal Forwarder on Ubuntu Server
-- Ubuntu Server 22.04 LTS
-- Kali Linux
-- Apache2
-- OpenSSH Server
-- Hydra
-- Nmap
-- Hyper-V or VirtualBox networking on Windows
+```mermaid
+flowchart LR
+    Home["Clifton's trusted public IP"] -->|"RDP, SSH, HTTP testing"| NSG["Azure NSG<br/>allow-listed access"]
+    NSG --> WinEndpoint["Windows Server Endpoint<br/>10.56.10.10"]
+    NSG --> UbuntuAzure["Ubuntu Web Server<br/>10.56.10.20"]
+    WinEndpoint -->|"SecurityEvent<br/>Azure Monitor Agent"| LAW["Log Analytics Workspace"]
+    UbuntuAzure -->|"Syslog<br/>Azure Monitor Agent"| LAW
+    LAW --> Sentinel["Microsoft Sentinel<br/>KQL detections"]
+    Sentinel --> AzureReports["Azure Incident Reports"]
+```
 
-## Log Sources
-
-| Log Source | Security Value |
-|------------|----------------|
-| `/var/log/auth.log` | SSH authentication, sudo usage, user creation, privilege escalation |
-| `/var/log/syslog` | Linux system activity and service messages |
-| `/var/log/apache2/access.log` | Web requests and potential reconnaissance |
-| `/var/log/apache2/error.log` | Apache errors and failed web requests |
+| Azure Component | Purpose |
+|-----------------|---------|
+| Terraform | Repeatable deployment and cleanup |
+| Microsoft Sentinel | Cloud SIEM, hunting, analytics, incident workflow |
+| Log Analytics | Central log store |
+| Azure Monitor Agent | Windows Event Log and Linux syslog collection |
+| Windows Server VM | Endpoint telemetry and Windows authentication scenarios |
+| Ubuntu Server VM | SSH, sudo, syslog, and web service scenarios |
 
 ## Detection Coverage
 
-| Scenario | Tooling | Detection Outcome |
-|----------|---------|-------------------|
-| SSH brute force | Hydra against OpenSSH | Failed login bursts detected and source IP extracted |
-| Network reconnaissance | Nmap host discovery and service scans | Banner exchange and service probing events identified |
-| Privilege escalation | Misconfigured sudo access | Sudo activity and root session evidence captured |
-| Persistence | Backdoor Linux account creation | New user creation detected in Splunk |
+| Scenario | Local Splunk | Azure Sentinel |
+|----------|--------------|----------------|
+| SSH brute force | SPL over `/var/log/auth.log` | KQL over `Syslog` |
+| Network reconnaissance | SPL over SSH and Apache logs | KQL hunting plus HTTP/SSH telemetry |
+| Privilege escalation | SPL over sudo/root session logs | KQL over Linux auth syslog |
+| Persistence | SPL over Linux user creation logs | KQL over Linux and Windows account events |
+| Windows failed logons | Optional local extension | KQL over `SecurityEvent` |
 
 ## Investigation Artifacts
 
-- [Setup guide](setup/setup.md)
-- [SPL detection queries](splunk/spl-queries.md)
+- [Local setup guide](setup/setup.md)
+- [Splunk SPL detection queries](splunk/spl-queries.md)
+- [Azure SOC lab guide](azure/setup-azure.md)
+- [Azure Terraform scaffold](azure/terraform/)
+- [Microsoft Sentinel KQL detections](sentinel/kql-detections.md)
 - [Incident 001 - SSH brute force](reports/incident-report-001.md)
 - [Incident 002 - Nmap reconnaissance](reports/incident-report-002.md)
 - [Incident 003 - Privilege escalation and persistence](reports/incident-report-003.md)
+- [Azure incident report template](reports/azure-incident-report-template.md)
 - [Screenshots](screenshots/)
 
 ## Skills Demonstrated
 
 - Windows-based SOC lab design
-- Splunk Enterprise configuration and log ingestion
-- Splunk Universal Forwarder deployment on Linux
-- SPL search, field extraction, and detection logic
-- Linux authentication and service log analysis
-- Threat simulation with Kali Linux, Hydra, and Nmap
+- Azure SOC lab design with Microsoft Sentinel
+- Terraform-based cloud deployment
+- Secure network access using CIDR allow-listing
+- Splunk Enterprise configuration and Linux log ingestion
+- Azure Monitor Agent and Log Analytics onboarding
+- SPL and KQL detection engineering
+- Linux and Windows authentication analysis
+- Threat simulation with Kali Linux, Hydra, Nmap, SSH, and controlled account activity
 - MITRE ATT&CK mapping
 - Incident timeline reconstruction
 - Security recommendations and remediation planning
@@ -77,5 +95,4 @@ flowchart LR
 
 ## Key Analyst Takeaways
 
-This lab shows how a SOC analyst can move from raw Linux telemetry to structured security findings. Each scenario includes attacker behavior, log evidence, SPL logic, impact assessment, and recommended controls. The Windows-hosted design also reflects the kind of Microsoft-centered workstation setup commonly used in enterprise security teams.
-
+This lab shows how a SOC analyst can move from raw endpoint telemetry to structured security findings across both traditional SIEM and Microsoft cloud SIEM workflows. The local Splunk track proves the fundamentals; the Azure Sentinel track personalizes the DetectionLab idea into a modern Microsoft security operations environment that can be deployed, investigated, screenshotted, reported, and destroyed cleanly.
